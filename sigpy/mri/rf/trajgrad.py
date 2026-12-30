@@ -328,25 +328,15 @@ def spiral_varden(
 
     # rewinder
     if rewinder:
-        rewx, ramppts = np.squeeze(
-            trap_grad(abs(np.real(sum(g))) * gts, gamp, gslew * 50, gts)
-        )
-        rewy, ramppts = np.squeeze(
-            trap_grad(abs(np.imag(sum(g))) * gts, gamp, gslew * 50, gts)
-        )
+        # design for the axis with the larger area, then scale to null both
+        gsum = np.sum(g)
+        area = max(abs(gsum.real), abs(gsum.imag)) * gts
+        rew, _ = trap_grad(area, gamp, gslew * 50, gts)
+        rew = rew.ravel()
 
         # append rewinder gradient
-        if len(rewx) > len(rewy):
-            r = -np.sign(np.real(sum(g))) * rewx
-            p = np.sign(np.imag(sum(g)))
-            p *= 1j * np.abs(np.imag(sum(g))) / np.real(sum(g)) * rewx
-            r -= p
-        else:
-            p = -np.sign(np.real(sum(g)))
-            p *= np.abs(np.real(sum(g)) / np.imag(sum(g))) * rewy
-            r = p - 1j * np.sign(np.imag(sum(g))) * rewy
-
-        g = np.concatenate((g, r))
+        g = np.concatenate((g, -gsum * rew / np.sum(rew)))
+        dens.extend([0] * len(rew))
 
     # change from (real, imag) notation to (Nt, 2) notation
     gtemp = np.zeros((len(g), 2))
